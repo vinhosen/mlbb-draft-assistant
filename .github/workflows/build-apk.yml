@@ -76,6 +76,11 @@ jobs:
             --out-dir ../android-app/app/src/main/java \
             --config uniffi.toml
 
+      - name: Bundle latest heroes_meta.json into Android assets
+        run: |
+          mkdir -p android-app/app/src/main/assets
+          cp data/heroes_meta.json android-app/app/src/main/assets/heroes_meta.json
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:

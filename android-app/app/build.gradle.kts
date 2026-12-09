@@ -81,6 +81,7 @@ dependencies {
     // JNA AAR is required on Android for UniFFI bindings (provides libjnidispatch.so)
     implementation("net.java.dev.jna:jna:5.15.0@aar")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 
     testImplementation("junit:junit:4.13.2")
 }

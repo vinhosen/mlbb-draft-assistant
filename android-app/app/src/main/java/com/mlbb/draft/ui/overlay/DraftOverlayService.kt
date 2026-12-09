@@ -35,7 +35,9 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.mlbb.draft.MainActivity
 import com.mlbb.draft.R
+import com.mlbb.draft.capture.DraftCaptureService
 import com.mlbb.draft.data.OverlayAppHolder
 import com.mlbb.draft.data.OverlayPreferencesMath
 import com.mlbb.draft.data.OverlayViewMode
@@ -67,16 +69,18 @@ class DraftOverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                OverlayAppHolder.isOverlayMinimized = true
                 stopSelf()
                 return START_NOT_STICKY
             }
             ACTION_RESTORE -> {
-                viewMode = OverlayViewMode.Compact
+                setViewModeAndSyncPause(OverlayViewMode.Compact)
                 attachOverlayIfPermitted()
                 updateWindowSizeForMode(viewMode)
                 return START_STICKY
             }
-            ACTION_SHOW_COMPACT -> viewMode = OverlayViewMode.Compact
+            ACTION_SHOW_COMPACT -> setViewModeAndSyncPause(OverlayViewMode.Compact)
+            else -> setViewModeAndSyncPause(viewMode)
         }
 
         if (!Settings.canDrawOverlays(this)) {
@@ -91,10 +95,19 @@ class DraftOverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
         return START_STICKY
     }
 
+    private fun setViewModeAndSyncPause(next: OverlayViewMode) {
+        viewMode = next
+        val minimized = next == OverlayViewMode.Bubble || next == OverlayViewMode.Hidden
+        OverlayAppHolder.isOverlayMinimized = minimized
+        if (!OverlayAppHolder.preferencesStore(this).preferences.value.isMockMode) {
+            OverlayAppHolder.realDataSource(this).setPaused(minimized)
+        }
+    }
+
     private fun attachOverlayIfPermitted() {
         if (overlayView != null) return
         val prefsStore = OverlayAppHolder.preferencesStore(this)
-        val dataSource = OverlayAppHolder.dataSource()
+        val dataSource = OverlayAppHolder.dataSource(this)
         val prefs = prefsStore.preferences.value
         val displayMetrics = resources.displayMetrics
         val density = displayMetrics.density
@@ -147,7 +160,7 @@ class DraftOverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
                     preferences = currentPrefs,
                     dataSource = dataSource,
                     onChangeViewMode = { next ->
-                        viewMode = next
+                        setViewModeAndSyncPause(next)
                         updateWindowSizeForMode(next)
                     },
                     onUpdatePreferences = { transform -> prefsStore.update(transform) },
@@ -167,9 +180,16 @@ class DraftOverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
                         }
                     },
                     onCloseAndHide = {
-                        viewMode = OverlayViewMode.Hidden
+                        setViewModeAndSyncPause(OverlayViewMode.Hidden)
                         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                         nm.notify(NOTIFICATION_ID, buildNotification(isHidden = true))
+                    },
+                    onCalibrateRoi = {
+                        val calIntent = Intent(this@DraftOverlayService, MainActivity::class.java).apply {
+                            action = DraftCaptureService.ACTION_RECALIBRATE
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        }
+                        startActivity(calIntent)
                     },
                     modifier = sizeModifier
                 )
@@ -276,6 +296,7 @@ class DraftOverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
     }
 
     override fun onDestroy() {
+        OverlayAppHolder.isOverlayMinimized = true
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)

@@ -15,6 +15,7 @@ android-app/build/
 android-app/app/build/
 android-app/app/src/main/jniLibs/
 android-app/app/src/main/java/com/mlbb/draft/bridge/
+android-app/app/src/main/assets/heroes_meta.json
 android-app/release.keystore
 android-app/local.properties
 *.apk
