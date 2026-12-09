@@ -1,0 +1,19 @@
+{
+  "name": "MLBB Draft Assistant",
+  "short_name": "MLBB Draft",
+  "description": "Real-time Tactical Esports Draft Simulator & Advisor powered by Rust WebAssembly",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

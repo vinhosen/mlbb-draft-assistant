@@ -1,3 +1,5 @@
 [bindings.kotlin]
 package_name = "com.mlbb.draft.bridge"
 cdylib_name = "mlbb_core"
+android = true
+android_cleaner = true
