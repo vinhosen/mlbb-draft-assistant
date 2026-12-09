@@ -3,24 +3,26 @@ package com.mlbb.draft.data
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
 object MetaJsonValidator {
+    private val schemaRegex = Regex(""""schema_version"\s*:\s*"([^"]+)"""")
+    private val patchRegex = Regex(""""patch_version"\s*:\s*"([^"]+)"""")
+    private val heroesArrayRegex = Regex(""""heroes"\s*:\s*\[(.*)]""", RegexOption.DOT_MATCHES_ALL)
+
     fun isValidMetaJson(raw: String): Boolean {
-        return runCatching {
-            val obj = JSONObject(raw)
-            val heroes = obj.optJSONArray("heroes") ?: return false
-            heroes.length() > 0 && obj.optString("schema_version").isNotBlank()
-        }.getOrDefault(false)
+        val trimmed = raw.trim()
+        if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return false
+        val schemaMatch = schemaRegex.find(trimmed)?.groupValues?.getOrNull(1)
+        if (schemaMatch.isNullOrBlank()) return false
+        val heroesBody = heroesArrayRegex.find(trimmed)?.groupValues?.getOrNull(1)?.trim() ?: return false
+        return heroesBody.contains("{") && heroesBody.contains("}")
     }
 
     fun extractPatchVersion(raw: String): String {
-        return runCatching {
-            JSONObject(raw).optString("patch_version", "unknown")
-        }.getOrDefault("unknown")
+        return patchRegex.find(raw)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() } ?: "unknown"
     }
 }
 
