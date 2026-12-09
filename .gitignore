@@ -1,0 +1,29 @@
+# Build & Cargo
+rust-core/target/
+meta-cli/target/
+**/*.rs.bk
+
+# Web App & WASM artifacts
+web-app/node_modules/
+web-app/dist/
+web-app/src/wasm/
+web-app/public/data/
+
+# Android & Gradle
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/app/src/main/jniLibs/
+android-app/app/src/main/java/com/mlbb/draft/bridge/
+android-app/release.keystore
+android-app/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# OS / Editor
+.DS_Store
+.idea/
+*.iml
+.vscode/

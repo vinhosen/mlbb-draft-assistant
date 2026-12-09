@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.2.0",
+  "updated_at": "2026-12-09T04:00:00Z",
+  "patch_version": "1.9.32",
+  "rank_tier": "mythic_plus",
+  "heroes": [
+    {
+      "id": 6,
+      "name": "Tigreal",
+      "aliases": ["tig", "tigreal", "ไทเกรียล"],
+      "roles": ["Tank"],
+      "lanes": ["Roam"],
+      "damage_type": "Physical",
+      "power_spike": "Mid",
+      "stats": {
+        "win_rate": 0.5142,
+        "pick_rate": 0.0685,
+        "ban_rate": 0.0940
+      },
+      "counters": [
+        { "hero_id": 17, "score_delta": 0.06 }
+      ],
+      "countered_by": [
+        { "hero_id": 48, "score_delta": -0.15 }
+      ],
+      "synergies": [
+        { "hero_id": 102, "score_delta": 0.04 }
+      ],
+      "mechanic_tags": ["aoe_setter", "frontline_tank", "hard_cc"]
+    },
+    {
+      "id": 10,
+      "name": "Franco",
+      "aliases": ["franco", "แฟรงโก้", "ฮุค"],
+      "roles": ["Tank"],
+      "lanes": ["Roam"],
+      "damage_type": "Physical",
+      "power_spike": "Early",
+      "stats": {
+        "win_rate": 0.4985,
+        "pick_rate": 0.0720,
+        "ban_rate": 0.0510
+      },
+      "counters": [
+        { "hero_id": 17, "score_delta": 0.14 },
+        { "hero_id": 84, "score_delta": 0.13 }
+      ],
+      "countered_by": [
+        { "hero_id": 6, "score_delta": -0.05 }
+      ],
+      "synergies": [],
+      "mechanic_tags": ["suppress_cc", "frontline_tank", "pick_off"]
+    },
+    {
+      "id": 17,
+      "name": "Fanny",
+      "aliases": ["fanny", "แฟนนี่", "สลิง"],
+      "roles": ["Assassin"],
+      "lanes": ["Jungle"],
+      "damage_type": "Physical",
+      "power_spike": "Early",
+      "stats": {
+        "win_rate": 0.5060,
+        "pick_rate": 0.0290,
+        "ban_rate": 0.4120
+      },
+      "counters": [],
+      "countered_by": [
+        { "hero_id": 102, "score_delta": -0.16 },
+        { "hero_id": 10, "score_delta": -0.14 }
+      ],
+      "synergies": [
+        { "hero_id": 48, "score_delta": 0.07 }
+      ],
+      "mechanic_tags": ["dash_heavy", "burst_single", "hyper_carry"]
+    },
+    {
+      "id": 48,
+      "name": "Diggie",
+      "aliases": ["diggie", "ดิกกี้", "นก"],
+      "roles": ["Support"],
+      "lanes": ["Roam"],
+      "damage_type": "Magic",
+      "power_spike": "Mid",
+      "stats": {
+        "win_rate": 0.5310,
+        "pick_rate": 0.0215,
+        "ban_rate": 0.1840
+      },
+      "counters": [
+        { "hero_id": 6, "score_delta": 0.15 },
+        { "hero_id": 102, "score_delta": 0.11 }
+      ],
+      "countered_by": [],
+      "synergies": [
+        { "hero_id": 17, "score_delta": 0.07 }
+      ],
+      "mechanic_tags": ["cc_cleanse", "anti_setter"]
+    },
+    {
+      "id": 84,
+      "name": "Ling",
+      "aliases": ["ling", "หลิง"],
+      "roles": ["Assassin"],
+      "lanes": ["Jungle"],
+      "damage_type": "Physical",
+      "power_spike": "Mid",
+      "stats": {
+        "win_rate": 0.5190,
+        "pick_rate": 0.0365,
+        "ban_rate": 0.2950
+      },
+      "counters": [],
+      "countered_by": [
+        { "hero_id": 102, "score_delta": -0.14 },
+        { "hero_id": 10, "score_delta": -0.13 }
+      ],
+      "synergies": [
+        { "hero_id": 48, "score_delta": 0.06 }
+      ],
+      "mechanic_tags": ["dash_heavy", "burst_single", "hyper_carry"]
+    },
+    {
+      "id": 102,
+      "name": "Khufra",
+      "aliases": ["kufra", "khuf", "บอลเด้ง"],
+      "roles": ["Tank", "Support"],
+      "lanes": ["Roam"],
+      "damage_type": "Physical",
+      "power_spike": "Mid",
+      "stats": {
+        "win_rate": 0.5285,
+        "pick_rate": 0.0412,
+        "ban_rate": 0.0890
+      },
+      "counters": [
+        { "hero_id": 17, "score_delta": 0.16 },
+        { "hero_id": 84, "score_delta": 0.14 }
+      ],
+      "countered_by": [
+        { "hero_id": 48, "score_delta": -0.11 }
+      ],
+      "synergies": [
+        { "hero_id": 6, "score_delta": 0.04 }
+      ],
+      "mechanic_tags": ["anti_dash", "aoe_setter", "frontline_tank", "hard_cc"]
+    }
+  ]
+}

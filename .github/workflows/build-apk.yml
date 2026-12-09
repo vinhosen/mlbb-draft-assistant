@@ -1,0 +1,108 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'rust-core/**'
+      - 'android-app/**'
+      - 'design-tokens/**'
+      - '.github/workflows/build-apk.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'rust-core/**'
+      - 'android-app/**'
+      - 'design-tokens/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK r26c and Platform 35
+        run: |
+          sdkmanager --install "ndk;26.3.11579264" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/26.3.11579264" >> "$GITHUB_ENV"
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+          components: clippy
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-core
+
+      - name: Install cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Run Rust core tests and clippy
+        run: |
+          cargo test --manifest-path rust-core/Cargo.toml
+          cargo clippy --manifest-path rust-core/Cargo.toml --all-targets -- -D warnings
+
+      - name: Build host library for UniFFI metadata
+        run: cargo build --manifest-path rust-core/Cargo.toml --lib
+
+      - name: Cross-compile arm64-v8a native library
+        run: |
+          cargo ndk -t arm64-v8a -o android-app/app/src/main/jniLibs \
+            build --manifest-path rust-core/Cargo.toml --release
+
+      - name: Generate Kotlin UniFFI bindings
+        working-directory: rust-core
+        run: |
+          cargo run --features cli --bin uniffi-bindgen -- \
+            generate --library target/debug/libmlbb_core.so \
+            --language kotlin \
+            --out-dir ../android-app/app/src/main/java \
+            --config uniffi.toml
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Run Android unit tests, lint, and Debug APK
+        run: gradle -p android-app testDebugUnitTest lintDebug assembleDebug
+
+      - name: Build Release APK (or Debug fallback)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android-app/release.keystore
+            gradle -p android-app assembleRelease
+          else
+            echo "ANDROID_KEYSTORE_BASE64 secret not configured; skipping signed release APK (Debug APK fallback active)."
+          fi
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlbb-draft-assistant-apks
+          path: |
+            android-app/app/build/outputs/apk/debug/*.apk
+            android-app/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0.0",
+  "rules": {
+    "anti_dash": {
+      "description": "Stops high-mobility dash skills mid-flight or restricts blink movement.",
+      "counters_tags": ["dash_heavy"]
+    },
+    "suppress_cc": {
+      "description": "Unpurifiable suppression crowd control that bypasses Purify and CC immunity.",
+      "counters_tags": ["dash_heavy", "hyper_carry"]
+    },
+    "anti_heal": {
+      "description": "Reduces enemy HP regeneration, shield gain, and spell vamp.",
+      "counters_tags": ["sustain_lifesteal"]
+    },
+    "hp_shred": {
+      "description": "Deals percentage-max-HP or true damage effective against high-HP frontliners.",
+      "counters_tags": ["frontline_tank"]
+    },
+    "aoe_setter": {
+      "description": "Gathers or locks multiple enemy heroes to set up AOE follow-up damage.",
+      "synergizes_with_tags": ["burst_aoe"]
+    },
+    "burst_aoe": {
+      "description": "High area-of-effect burst damage that capitalizes on multi-target CC.",
+      "synergizes_with_tags": ["aoe_setter"]
+    },
+    "frontline_tank": {
+      "description": "Absorbs frontline damage, checks bushes, and anchors teamfight spacing.",
+      "synergizes_with_tags": ["hyper_carry", "burst_aoe"]
+    }
+  },
+  "heroes": {
+    "102": {
+      "name": "Khufra",
+      "tags": ["anti_dash", "aoe_setter", "frontline_tank", "hard_cc"],
+      "hard_counters": ["Fanny", "Ling"]
+    },
+    "17": {
+      "name": "Fanny",
+      "tags": ["dash_heavy", "burst_single", "hyper_carry"],
+      "hard_counters": []
+    },
+    "6": {
+      "name": "Tigreal",
+      "tags": ["aoe_setter", "frontline_tank", "hard_cc"],
+      "hard_counters": []
+    },
+    "84": {
+      "name": "Ling",
+      "tags": ["dash_heavy", "burst_single", "hyper_carry"],
+      "hard_counters": []
+    },
+    "10": {
+      "name": "Franco",
+      "tags": ["suppress_cc", "frontline_tank", "pick_off"],
+      "hard_counters": ["Fanny", "Ling"]
+    },
+    "48": {
+      "name": "Diggie",
+      "tags": ["cc_cleanse", "anti_setter"],
+      "hard_counters": ["Tigreal", "Khufra"]
+    }
+  }
+}
