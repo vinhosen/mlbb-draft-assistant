@@ -2,64 +2,63 @@
   "schema_version": "1.0.0",
   "rules": {
     "anti_dash": {
-      "description": "Stops high-mobility dash skills mid-flight or restricts blink movement.",
+      "description": "Interrupts dash animations or restricts blink mobility.",
       "counters_tags": ["dash_heavy"]
     },
     "suppress_cc": {
-      "description": "Unpurifiable suppression crowd control that bypasses Purify and CC immunity.",
+      "description": "Unpurifiable suppression crowd control bypassing Purify and CC immunity.",
       "counters_tags": ["dash_heavy", "hyper_carry"]
     },
     "anti_heal": {
-      "description": "Reduces enemy HP regeneration, shield gain, and spell vamp.",
+      "description": "Applies heavy healing/shield reduction against sustain compositions.",
       "counters_tags": ["sustain_lifesteal"]
     },
     "hp_shred": {
-      "description": "Deals percentage-max-HP or true damage effective against high-HP frontliners.",
+      "description": "Percentage-max-HP or true damage effective against tank frontlines.",
       "counters_tags": ["frontline_tank"]
     },
     "aoe_setter": {
-      "description": "Gathers or locks multiple enemy heroes to set up AOE follow-up damage.",
-      "synergizes_with_tags": ["burst_aoe"]
+      "description": "Multi-target initiation that clusters enemies for AOE follow-up.",
+      "synergizes_with_tags": ["burst_aoe", "poke_artillery"]
     },
     "burst_aoe": {
-      "description": "High area-of-effect burst damage that capitalizes on multi-target CC.",
+      "description": "High area burst damage thriving on AOE crowd control setups.",
       "synergizes_with_tags": ["aoe_setter"]
     },
     "frontline_tank": {
-      "description": "Absorbs frontline damage, checks bushes, and anchors teamfight spacing.",
-      "synergizes_with_tags": ["hyper_carry", "burst_aoe"]
+      "description": "Absorbs frontline damage and provides teamfight peel.",
+      "synergizes_with_tags": ["hyper_carry", "poke_artillery", "burst_aoe"]
+    },
+    "cc_cleanse": {
+      "description": "Team-wide CC immunity or anti-initiation utility.",
+      "counters_tags": ["aoe_setter", "hard_cc"]
+    },
+    "anti_setter": {
+      "description": "Disrupts enemy wombo-combo engage before follow-up lands.",
+      "counters_tags": ["aoe_setter"]
+    },
+    "pick_off": {
+      "description": "Single-target catch and elimination before objectives.",
+      "counters_tags": ["poke_artillery", "hyper_carry"]
     }
   },
   "heroes": {
-    "102": {
-      "name": "Khufra",
-      "tags": ["anti_dash", "aoe_setter", "frontline_tank", "hard_cc"],
-      "hard_counters": ["Fanny", "Ling"]
-    },
-    "17": {
-      "name": "Fanny",
-      "tags": ["dash_heavy", "burst_single", "hyper_carry"],
-      "hard_counters": []
-    },
-    "6": {
-      "name": "Tigreal",
-      "tags": ["aoe_setter", "frontline_tank", "hard_cc"],
-      "hard_counters": []
-    },
-    "84": {
-      "name": "Ling",
-      "tags": ["dash_heavy", "burst_single", "hyper_carry"],
-      "hard_counters": []
-    },
-    "10": {
-      "name": "Franco",
-      "tags": ["suppress_cc", "frontline_tank", "pick_off"],
-      "hard_counters": ["Fanny", "Ling"]
-    },
-    "48": {
-      "name": "Diggie",
-      "tags": ["cc_cleanse", "anti_setter"],
-      "hard_counters": ["Tigreal", "Khufra"]
-    }
+    "102": { "name": "Khufra", "tags": ["anti_dash", "aoe_setter", "frontline_tank", "hard_cc"], "hard_counters": ["Fanny", "Ling", "Lancelot", "Joy", "Harith"] },
+    "10": { "name": "Franco", "tags": ["suppress_cc", "frontline_tank", "pick_off", "hard_cc"], "hard_counters": ["Fanny", "Ling", "Lancelot", "Wanwan"] },
+    "83": { "name": "Kaja", "tags": ["suppress_cc", "pick_off", "hard_cc"], "hard_counters": ["Fanny", "Ling", "Claude", "Joy"] },
+    "104": { "name": "Phoveus", "tags": ["anti_dash", "frontline_tank", "sustain_lifesteal"], "hard_counters": ["Wanwan", "Harith", "Benedetta", "Joy", "Arlott"] },
+    "91": { "name": "Minsitthar", "tags": ["anti_dash", "frontline_tank", "hard_cc", "pick_off"], "hard_counters": ["Fanny", "Ling", "Lancelot", "Arlott", "Harith"] },
+    "48": { "name": "Diggie", "tags": ["cc_cleanse", "anti_setter"], "hard_counters": ["Tigreal", "Atlas", "Khufra", "Guinevere", "Setter"] },
+    "37": { "name": "Karrie", "tags": ["hp_shred", "hyper_carry"], "hard_counters": ["Tigreal", "Hylos", "Fredrinn", "Belerick", "Uranus"] },
+    "109": { "name": "Baxia", "tags": ["anti_heal", "frontline_tank", "hard_cc"], "hard_counters": ["Estes", "Uranus", "Esmeralda", "Yu Zhong", "Ruby"] },
+    "76": { "name": "Lunox", "tags": ["hp_shred", "burst_single"], "hard_counters": ["Hylos", "Fredrinn", "Belerick", "Barats"] },
+    "6": { "name": "Tigreal", "tags": ["aoe_setter", "frontline_tank", "hard_cc"], "hard_counters": [] },
+    "85": { "name": "Atlas", "tags": ["aoe_setter", "frontline_tank", "hard_cc"], "hard_counters": [] },
+    "17": { "name": "Fanny", "tags": ["dash_heavy", "burst_single", "hyper_carry"], "hard_counters": [] },
+    "84": { "name": "Ling", "tags": ["dash_heavy", "burst_single", "hyper_carry"], "hard_counters": [] },
+    "92": { "name": "Valentina", "tags": ["burst_aoe", "dash_heavy"], "hard_counters": ["Tigreal", "Atlas", "Estes"] },
+    "98": { "name": "Fredrinn", "tags": ["frontline_tank", "hard_cc", "sustain_lifesteal"], "hard_counters": [] },
+    "108": { "name": "Xavier", "tags": ["burst_aoe", "poke_artillery", "hard_cc"], "hard_counters": [] },
+    "114": { "name": "Novaria", "tags": ["poke_artillery", "burst_single"], "hard_counters": [] }
   }
 }

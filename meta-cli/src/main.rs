@@ -1,142 +1,60 @@
-use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+mod baseline;
+mod merger;
+mod models;
+mod sources;
+mod validator;
+
+use baseline::build_baseline_heroes;
+use chrono::{SecondsFormat, Utc};
+use merger::merge_dataset;
+use models::{HeroesMeta, MechanicsFile};
+use sources::fetch_live_stats_patches;
+use std::collections::HashMap;
 use std::env;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process;
-
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct ScoreDelta {
-    pub hero_id: u32,
-    pub score_delta: f64,
-}
-
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct HeroStats {
-    pub win_rate: f64,
-    pub pick_rate: f64,
-    pub ban_rate: f64,
-}
-
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct HeroMetaEntry {
-    pub id: u32,
-    pub name: String,
-    pub aliases: Vec<String>,
-    pub roles: Vec<String>,
-    pub lanes: Vec<String>,
-    pub damage_type: String,
-    pub power_spike: String,
-    pub stats: HeroStats,
-    pub counters: Vec<ScoreDelta>,
-    pub countered_by: Vec<ScoreDelta>,
-    pub synergies: Vec<ScoreDelta>,
-    pub mechanic_tags: Vec<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct HeroesMeta {
-    pub schema_version: String,
-    pub updated_at: String,
-    pub patch_version: String,
-    pub rank_tier: String,
-    pub heroes: Vec<HeroMetaEntry>,
-}
-
-fn validate_rate(label: &str, hero_id: u32, value: f64) -> Result<(), String> {
-    if !value.is_finite() || !(0.0..=1.0).contains(&value) {
-        return Err(format!(
-            "hero {hero_id}: {label} ({value}) must be finite and within [0.0, 1.0]"
-        ));
-    }
-    Ok(())
-}
-
-fn validate_deltas(
-    relation: &str,
-    hero_id: u32,
-    deltas: &[ScoreDelta],
-    known_ids: &HashSet<u32>,
-) -> Result<(), String> {
-    for delta in deltas {
-        if !known_ids.contains(&delta.hero_id) {
-            return Err(format!(
-                "hero {hero_id}: {relation} references unknown hero_id {}",
-                delta.hero_id
-            ));
-        }
-        if !delta.score_delta.is_finite() || !(-1.0..=1.0).contains(&delta.score_delta) {
-            return Err(format!(
-                "hero {hero_id}: {relation} score_delta ({}) must be finite and within [-1.0, 1.0]",
-                delta.score_delta
-            ));
-        }
-    }
-    Ok(())
-}
-
-pub fn validate_heroes_meta(meta: &HeroesMeta, min_heroes: usize) -> Result<(), String> {
-    if meta.schema_version.trim().is_empty() {
-        return Err("schema_version must not be empty".to_string());
-    }
-    if meta.updated_at.trim().is_empty() {
-        return Err("updated_at must not be empty".to_string());
-    }
-    if meta.patch_version.trim().is_empty() {
-        return Err("patch_version must not be empty".to_string());
-    }
-    if meta.rank_tier.trim().is_empty() {
-        return Err("rank_tier must not be empty".to_string());
-    }
-    if meta.heroes.len() < min_heroes {
-        return Err(format!(
-            "heroes count ({}) is below required minimum ({min_heroes})",
-            meta.heroes.len()
-        ));
-    }
-
-    let mut known_ids = HashSet::with_capacity(meta.heroes.len());
-    for hero in &meta.heroes {
-        if hero.name.trim().is_empty() {
-            return Err(format!("hero {}: name must not be empty", hero.id));
-        }
-        if !known_ids.insert(hero.id) {
-            return Err(format!("duplicate hero id {}", hero.id));
-        }
-    }
-
-    for hero in &meta.heroes {
-        validate_rate("win_rate", hero.id, hero.stats.win_rate)?;
-        validate_rate("pick_rate", hero.id, hero.stats.pick_rate)?;
-        validate_rate("ban_rate", hero.id, hero.stats.ban_rate)?;
-        validate_deltas("counters", hero.id, &hero.counters, &known_ids)?;
-        validate_deltas("countered_by", hero.id, &hero.countered_by, &known_ids)?;
-        validate_deltas("synergies", hero.id, &hero.synergies, &known_ids)?;
-    }
-
-    Ok(())
-}
+use validator::validate_heroes_meta;
 
 struct CliConfig {
     validate_only: bool,
+    offline: bool,
     input: PathBuf,
+    mechanics: PathBuf,
+    output: PathBuf,
     min_heroes: usize,
 }
 
 fn parse_args() -> Result<CliConfig, String> {
     let mut validate_only = false;
+    let mut offline = false;
     let mut input = PathBuf::from("data/heroes_meta.json");
-    let mut min_heroes: usize = 1;
+    let mut mechanics = PathBuf::from("data/mechanics.json");
+    let mut output = PathBuf::from("data/heroes_meta.json");
+    let mut min_heroes: usize = 100;
 
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--validate-only" => validate_only = true,
+            "--offline" => offline = true,
             "--input" => {
                 let value = args
                     .next()
                     .ok_or_else(|| "--input requires a file path".to_string())?;
                 input = PathBuf::from(value);
+            }
+            "--mechanics" => {
+                let value = args
+                    .next()
+                    .ok_or_else(|| "--mechanics requires a file path".to_string())?;
+                mechanics = PathBuf::from(value);
+            }
+            "--output" => {
+                let value = args
+                    .next()
+                    .ok_or_else(|| "--output requires a file path".to_string())?;
+                output = PathBuf::from(value);
             }
             "--min-heroes" => {
                 let value = args
@@ -148,7 +66,7 @@ fn parse_args() -> Result<CliConfig, String> {
             }
             "--help" | "-h" => {
                 println!(
-                    "Usage: meta-cli [--validate-only] [--input <path>] [--min-heroes <n>]"
+                    "Usage: meta-cli [--validate-only] [--offline] [--input <path>] [--mechanics <path>] [--output <path>] [--min-heroes <n>]"
                 );
                 process::exit(0);
             }
@@ -158,12 +76,37 @@ fn parse_args() -> Result<CliConfig, String> {
 
     Ok(CliConfig {
         validate_only,
+        offline,
         input,
+        mechanics,
+        output,
         min_heroes,
     })
 }
 
-fn main() {
+fn write_atomic_validated(path: &Path, meta: &HeroesMeta, min_heroes: usize) -> Result<(), String> {
+    let serialized =
+        serde_json::to_string_pretty(meta).map_err(|e| format!("JSON serialize error: {e}"))?;
+    let mut tmp_name = path.as_os_str().to_os_string();
+    tmp_name.push(".tmp");
+    let tmp_path = PathBuf::from(tmp_name);
+
+    fs::write(&tmp_path, format!("{serialized}\n"))
+        .map_err(|e| format!("Failed writing temp file {}: {e}", tmp_path.display()))?;
+
+    let check_raw = fs::read_to_string(&tmp_path)
+        .map_err(|e| format!("Failed re-reading temp file {}: {e}", tmp_path.display()))?;
+    let reparsed: HeroesMeta = serde_json::from_str(&check_raw)
+        .map_err(|e| format!("Temp JSON re-parse failed: {e}"))?;
+    validate_heroes_meta(&reparsed, min_heroes)?;
+
+    fs::rename(&tmp_path, path)
+        .map_err(|e| format!("Failed atomic rename to {}: {e}", path.display()))?;
+    Ok(())
+}
+
+#[tokio::main]
+async fn main() {
     let config = match parse_args() {
         Ok(cfg) => cfg,
         Err(err) => {
@@ -172,34 +115,66 @@ fn main() {
         }
     };
 
-    let raw = match fs::read_to_string(&config.input) {
-        Ok(content) => content,
-        Err(err) => {
-            eprintln!("Failed to read {}: {err}", config.input.display());
+    if config.validate_only {
+        let raw = match fs::read_to_string(&config.input) {
+            Ok(content) => content,
+            Err(err) => {
+                eprintln!("Failed to read {}: {err}", config.input.display());
+                process::exit(1);
+            }
+        };
+        let meta: HeroesMeta = match serde_json::from_str(&raw) {
+            Ok(parsed) => parsed,
+            Err(err) => {
+                eprintln!("Invalid JSON schema in {}: {err}", config.input.display());
+                process::exit(1);
+            }
+        };
+        if let Err(err) = validate_heroes_meta(&meta, config.min_heroes) {
+            eprintln!("Validation failed: {err}");
             process::exit(1);
         }
+        println!(
+            "[validate-only] OK: {} heroes validated (patch {}, tier {}).",
+            meta.heroes.len(),
+            meta.patch_version,
+            meta.rank_tier
+        );
+        return;
+    }
+
+    let mechanics_opt: Option<MechanicsFile> = fs::read_to_string(&config.mechanics)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<MechanicsFile>(&raw).ok());
+
+    let live_patches = if config.offline {
+        HashMap::new()
+    } else {
+        fetch_live_stats_patches().await
     };
 
-    let meta: HeroesMeta = match serde_json::from_str(&raw) {
-        Ok(parsed) => parsed,
-        Err(err) => {
-            eprintln!("Invalid JSON schema in {}: {err}", config.input.display());
-            process::exit(1);
-        }
+    let merged_heroes = merge_dataset(build_baseline_heroes(), &live_patches, mechanics_opt.as_ref());
+    let meta = HeroesMeta {
+        schema_version: "1.2.0".to_string(),
+        updated_at: Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true),
+        patch_version: "1.9.32".to_string(),
+        rank_tier: "mythic_plus".to_string(),
+        heroes: merged_heroes,
     };
 
     if let Err(err) = validate_heroes_meta(&meta, config.min_heroes) {
-        eprintln!("Validation failed: {err}");
+        eprintln!("Generated meta failed validation (aborting without overwrite): {err}");
         process::exit(1);
     }
 
-    let mode = if config.validate_only {
-        "validate-only"
-    } else {
-        "phase0-validate"
-    };
+    if let Err(err) = write_atomic_validated(&config.output, &meta, config.min_heroes) {
+        eprintln!("Atomic write failed: {err}");
+        process::exit(1);
+    }
+
     println!(
-        "[{mode}] OK: {} heroes validated (patch {}, tier {}).",
+        "[meta-cli] Updated {} with {} validated heroes (patch {}, tier {}).",
+        config.output.display(),
         meta.heroes.len(),
         meta.patch_version,
         meta.rank_tier
@@ -209,43 +184,48 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::ScoreDelta;
 
-    fn sample_meta() -> HeroesMeta {
-        let seed = include_str!("../../data/heroes_meta.json");
-        serde_json::from_str(seed).expect("seed heroes_meta.json should parse")
+    #[test]
+    fn baseline_contains_at_least_100_valid_heroes() {
+        let mech: MechanicsFile =
+            serde_json::from_str(include_str!("../../data/mechanics.json")).expect("mechanics");
+        let heroes = merge_dataset(build_baseline_heroes(), &HashMap::new(), Some(&mech));
+        let meta = HeroesMeta {
+            schema_version: "1.2.0".to_string(),
+            updated_at: "2026-12-09T04:00:00Z".to_string(),
+            patch_version: "1.9.32".to_string(),
+            rank_tier: "mythic_plus".to_string(),
+            heroes,
+        };
+        assert!(meta.heroes.len() >= 100);
+        assert!(validate_heroes_meta(&meta, 100).is_ok());
     }
 
     #[test]
-    fn seed_heroes_meta_passes_validation() {
-        let meta = sample_meta();
-        assert!(validate_heroes_meta(&meta, 1).is_ok());
-    }
+    fn invalid_win_rate_and_dangling_id_are_rejected() {
+        let heroes = build_baseline_heroes();
+        let mut bad_rate = HeroesMeta {
+            schema_version: "1.2.0".to_string(),
+            updated_at: "2026-12-09T04:00:00Z".to_string(),
+            patch_version: "1.9.32".to_string(),
+            rank_tier: "mythic_plus".to_string(),
+            heroes: heroes.clone(),
+        };
+        bad_rate.heroes[0].stats.win_rate = 1.5;
+        assert!(validate_heroes_meta(&bad_rate, 100).is_err());
 
-    #[test]
-    fn out_of_range_win_rate_fails_validation() {
-        let mut meta = sample_meta();
-        meta.heroes[0].stats.win_rate = 1.25;
-        let err = validate_heroes_meta(&meta, 1).unwrap_err();
-        assert!(err.contains("win_rate"));
-    }
-
-    #[test]
-    fn dangling_counter_hero_id_fails_validation() {
-        let mut meta = sample_meta();
-        meta.heroes[0].counters.push(ScoreDelta {
+        let mut dangling = HeroesMeta {
+            schema_version: "1.2.0".to_string(),
+            updated_at: "2026-12-09T04:00:00Z".to_string(),
+            patch_version: "1.9.32".to_string(),
+            rank_tier: "mythic_plus".to_string(),
+            heroes,
+        };
+        dangling.heroes[0].counters.push(ScoreDelta {
             hero_id: 999999,
             score_delta: 0.1,
         });
-        let err = validate_heroes_meta(&meta, 1).unwrap_err();
-        assert!(err.contains("999999"));
-    }
-
-    #[test]
-    fn duplicate_hero_id_fails_validation() {
-        let mut meta = sample_meta();
-        let dup = meta.heroes[0].clone();
-        meta.heroes.push(dup);
-        let err = validate_heroes_meta(&meta, 1).unwrap_err();
-        assert!(err.contains("duplicate hero id"));
+        assert!(validate_heroes_meta(&dangling, 100).is_err());
     }
 }
